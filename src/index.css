@@ -1,0 +1,404 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Nunito", ui-rounded, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Fredoka", "Nunito", ui-rounded, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Tactile circular header medallion for tabletop modals */
+.modal-medallion {
+  box-shadow:
+    0 5px 14px rgba(31, 27, 22, 0.16),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.78);
+}
+
+/* Warm light oak / birch wood-grain modal card frame */
+.modal-wood-card {
+  background-color: #e6d2b5;
+  background-image:
+    repeating-linear-gradient(
+      92deg,
+      rgba(255, 248, 236, 0.24) 0px,
+      rgba(255, 248, 236, 0.24) 2px,
+      rgba(148, 108, 64, 0.065) 2px,
+      rgba(148, 108, 64, 0.065) 6px,
+      rgba(255, 250, 240, 0.14) 6px,
+      rgba(255, 250, 240, 0.14) 11px,
+      rgba(130, 92, 52, 0.05) 11px,
+      rgba(130, 92, 52, 0.05) 18px
+    ),
+    repeating-linear-gradient(
+      88deg,
+      rgba(176, 136, 88, 0.05) 0px,
+      rgba(176, 136, 88, 0.05) 14px,
+      transparent 14px,
+      transparent 34px
+    ),
+    linear-gradient(155deg, #eddcc4 0%, #e6d2b5 48%, #dcc29e 100%);
+  border: 2px solid #b89770;
+  box-shadow:
+    0 22px 56px rgba(20, 14, 8, 0.42),
+    0 6px 16px rgba(20, 14, 8, 0.24),
+    inset 0 1.5px 1px rgba(255, 250, 240, 0.65),
+    inset 0 -2px 3px rgba(132, 98, 58, 0.22);
+}
+
+/* Clean off-white inset box on wood-grain modal cards */
+.modal-inner-box {
+  background-color: #faf6ef;
+  border: 1px solid #d6c3a5;
+  box-shadow:
+    0 1px 2px rgba(44, 36, 27, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+/* Matching warm light oak / birch wood-grain tray for the Financial Statement drawer */
+.drawer-wood-tray {
+  background-color: #e6d2b5;
+  background-image:
+    repeating-linear-gradient(
+      92deg,
+      rgba(255, 248, 236, 0.24) 0px,
+      rgba(255, 248, 236, 0.24) 2px,
+      rgba(148, 108, 64, 0.065) 2px,
+      rgba(148, 108, 64, 0.065) 6px,
+      rgba(255, 250, 240, 0.14) 6px,
+      rgba(255, 250, 240, 0.14) 11px,
+      rgba(130, 92, 52, 0.05) 11px,
+      rgba(130, 92, 52, 0.05) 18px
+    ),
+    repeating-linear-gradient(
+      88deg,
+      rgba(176, 136, 88, 0.05) 0px,
+      rgba(176, 136, 88, 0.05) 14px,
+      transparent 14px,
+      transparent 34px
+    ),
+    linear-gradient(160deg, #eddcc4 0%, #e6d2b5 48%, #dcc29e 100%);
+  border-top: 2px solid #b89770;
+  border-left: 2px solid #b89770;
+  border-right: 2px solid #b89770;
+  box-shadow:
+    0 -8px 26px rgba(20, 14, 8, 0.24),
+    0 -2px 8px rgba(20, 14, 8, 0.14),
+    inset 0 1.5px 1px rgba(255, 250, 240, 0.7);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Matching warm light oak / birch wood-grain tray for the top Cash-Flow Header */
+.header-wood-tray {
+  background-color: #e6d2b5;
+  background-image:
+    repeating-linear-gradient(
+      92deg,
+      rgba(255, 248, 236, 0.24) 0px,
+      rgba(255, 248, 236, 0.24) 2px,
+      rgba(148, 108, 64, 0.065) 2px,
+      rgba(148, 108, 64, 0.065) 6px,
+      rgba(255, 250, 240, 0.14) 6px,
+      rgba(255, 250, 240, 0.14) 11px,
+      rgba(130, 92, 52, 0.05) 11px,
+      rgba(130, 92, 52, 0.05) 18px
+    ),
+    repeating-linear-gradient(
+      88deg,
+      rgba(176, 136, 88, 0.05) 0px,
+      rgba(176, 136, 88, 0.05) 14px,
+      transparent 14px,
+      transparent 34px
+    ),
+    linear-gradient(160deg, #eddcc4 0%, #e6d2b5 48%, #dcc29e 100%);
+  border-bottom: 2px solid #b89770;
+  border-left: 2px solid #b89770;
+  border-right: 2px solid #b89770;
+  box-shadow:
+    0 6px 20px rgba(20, 14, 8, 0.2),
+    0 2px 6px rgba(20, 14, 8, 0.12),
+    inset 0 1px 0 rgba(255, 250, 240, 0.65),
+    inset 0 -1.5px 2px rgba(132, 98, 58, 0.2);
+  padding-top: max(0.625rem, env(safe-area-inset-top, 0px));
+}
+
+/* Subtle tactile tabletop paper/felt grain */
+.tabletop-surface {
+  background-color: #f1ece0;
+  background-image:
+    radial-gradient(circle at 20% 10%, rgba(22, 128, 83, 0.06), transparent 45%),
+    radial-gradient(circle at 80% 90%, rgba(194, 120, 3, 0.07), transparent 45%);
+}
+
+.dark .tabletop-surface {
+  background-color: #0e1411;
+  background-image:
+    radial-gradient(circle at 20% 10%, rgba(52, 211, 153, 0.07), transparent 45%),
+    radial-gradient(circle at 85% 85%, rgba(251, 191, 36, 0.06), transparent 45%);
+}
+
+/* Warm walnut wood-grain outer tabletop frame */
+.board-wood-frame {
+  background-color: #4f321c;
+  background-image:
+    repeating-linear-gradient(
+      95deg,
+      rgba(255, 224, 180, 0.04) 0px,
+      rgba(255, 224, 180, 0.04) 2px,
+      rgba(20, 10, 4, 0.08) 2px,
+      rgba(20, 10, 4, 0.08) 6px
+    ),
+    linear-gradient(145deg, #6b4528 0%, #4b2f1a 48%, #341f10 100%);
+  box-shadow:
+    0 14px 32px rgba(24, 14, 6, 0.32),
+    0 4px 10px rgba(24, 14, 6, 0.22),
+    inset 0 1.5px 1px rgba(255, 232, 200, 0.3),
+    inset 0 -2px 2px rgba(14, 7, 2, 0.55);
+}
+
+.dark .board-wood-frame {
+  background-color: #261910;
+  background-image:
+    repeating-linear-gradient(
+      95deg,
+      rgba(255, 215, 165, 0.03) 0px,
+      rgba(255, 215, 165, 0.03) 2px,
+      rgba(0, 0, 0, 0.14) 2px,
+      rgba(0, 0, 0, 0.14) 6px
+    ),
+    linear-gradient(145deg, #3c2617 0%, #27180f 52%, #190f09 100%);
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.65),
+    0 4px 12px rgba(0, 0, 0, 0.45),
+    inset 0 1px 1px rgba(255, 220, 175, 0.18),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.7);
+}
+
+/* Thick beveled cardboard inner game board mat with subtle paper grain */
+.board-cardboard-mat {
+  background-color: #e9dfc9;
+  background-image:
+    radial-gradient(circle at 50% 45%, rgba(255, 252, 244, 0.55), rgba(206, 191, 161, 0.35)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.55),
+    inset 0 -2px 4px rgba(72, 54, 28, 0.25),
+    0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.dark .board-cardboard-mat {
+  background-color: #16211c;
+  background-image:
+    radial-gradient(circle at 50% 45%, rgba(36, 56, 46, 0.6), rgba(14, 22, 18, 0.65)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+  box-shadow:
+    inset 0 1.5px 2px rgba(180, 225, 200, 0.1),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.6),
+    0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+/* Classic emerald-baize / parchment tabletop centerpiece mat */
+.board-center-felt {
+  background-color: #164835;
+  background-image:
+    radial-gradient(circle at 50% 42%, #1f6047 0%, #144432 62%, #0e3225 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23f)' opacity='0.06'/%3E%3C/svg%3E");
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 1px rgba(246, 214, 134, 0.28);
+}
+
+.dark .board-center-felt {
+  background-color: #103528;
+  background-image:
+    radial-gradient(circle at 50% 42%, #184b38 0%, #103427 65%, #0a2219 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23f)' opacity='0.07'/%3E%3C/svg%3E");
+  box-shadow:
+    inset 0 2px 12px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(246, 214, 134, 0.22);
+}
+
+/* Recessed 3D tabletop dice tray */
+.dice-tray-recess {
+  background: radial-gradient(circle at 50% 45%, #0e2e22 0%, #092017 100%);
+  box-shadow:
+    inset 0 3px 8px rgba(0, 0, 0, 0.62),
+    inset 0 -1px 1px rgba(255, 228, 165, 0.16),
+    0 1px 0 rgba(255, 232, 180, 0.18);
+}
+
+/* Physical game tile inner bevel & tactile drop shadow */
+.game-tile-bevel {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.24),
+    0 1.5px 2.5px rgba(15, 10, 5, 0.24);
+}
+
+/* True 3D ivory die face styling */
+.dice-scene-3d {
+  perspective: 360px;
+}
+
+.dice-cube-3d {
+  transform-style: preserve-3d;
+}
+
+.dice-face-3d {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: linear-gradient(155deg, #fffefb 0%, #f5ecda 65%, #e3d5b7 100%);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -2px 2px rgba(164, 146, 114, 0.65),
+    inset 0 0 0 1px rgba(196, 180, 148, 0.85);
+}
+
+@keyframes dice-toss-arc {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  28% {
+    transform: translate3d(0, -8px, 14px) scale(1.09);
+  }
+  64% {
+    transform: translate3d(0, 1.5px, 0) scale(0.97);
+  }
+  82% {
+    transform: translate3d(0, -2px, 3px) scale(1.02);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes dice-shadow-toss {
+  0% {
+    transform: scale(1);
+    opacity: 0.52;
+  }
+  28% {
+    transform: scale(0.68);
+    opacity: 0.24;
+  }
+  64% {
+    transform: scale(1.06);
+    opacity: 0.56;
+  }
+  82% {
+    transform: scale(0.92);
+    opacity: 0.42;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0.52;
+  }
+}
+
+@keyframes kpi-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes toast-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes modal-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-dice-toss {
+  animation: dice-toss-arc 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-dice-toss-delayed {
+  animation: dice-toss-arc 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-dice-shadow {
+  animation: dice-shadow-toss 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-dice-shadow-delayed {
+  animation: dice-shadow-toss 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-kpi-pop {
+  animation: kpi-pop 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-toast-enter {
+  animation: toast-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-modal-enter {
+  animation: modal-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes runner-celebrate {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-3px) scale(1.08);
+  }
+}
+
+.animate-runner-celebrate {
+  animation: runner-celebrate 900ms ease-in-out infinite;
+}
+
+/* Subtle custom scrollbars for expanded drawer */
+.thin-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(120, 130, 124, 0.3);
+  border-radius: 9999px;
+}

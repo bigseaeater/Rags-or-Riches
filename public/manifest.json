@@ -1,0 +1,31 @@
+{
+  "name": "Rags or Riches — Personal Finance Board Game",
+  "short_name": "Rags or Riches",
+  "description": "A mobile-first 36-space personal finance tabletop board game with a live financial statement, stock trading, deals, credit progression, and Millionaire Mode.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e6d2b5",
+  "theme_color": "#1f1b16",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

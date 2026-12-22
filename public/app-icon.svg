@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="woodBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#eddcc4"/>
+      <stop offset="50%" stop-color="#e6d2b5"/>
+      <stop offset="100%" stop-color="#d5b88e"/>
+    </linearGradient>
+    <linearGradient id="feltInner" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#196949"/>
+      <stop offset="100%" stop-color="#0e452f"/>
+    </linearGradient>
+    <linearGradient id="goldPlaque" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f6d880"/>
+      <stop offset="55%" stop-color="#e4b347"/>
+      <stop offset="100%" stop-color="#c3871c"/>
+    </linearGradient>
+  </defs>
+  <!-- Warm oak wood-grain frame -->
+  <rect width="512" height="512" rx="112" fill="url(#woodBg)"/>
+  <rect x="14" y="14" width="484" height="484" rx="100" fill="none" stroke="#b89770" stroke-width="14"/>
+  <!-- Deep walnut + emerald board inset -->
+  <rect x="46" y="46" width="420" height="420" rx="76" fill="#4f321c"/>
+  <rect x="64" y="64" width="384" height="384" rx="60" fill="url(#feltInner)" stroke="#754c29" stroke-width="6"/>
+  <!-- Gold emblem plaque -->
+  <rect x="96" y="164" width="320" height="184" rx="48" fill="url(#goldPlaque)" stroke="#865b0e" stroke-width="10"/>
+  <rect x="106" y="174" width="300" height="164" rx="40" fill="none" stroke="#fff3c9" stroke-opacity="0.65" stroke-width="4"/>
+  <!-- Bold RR monogram -->
+  <text x="256" y="294" text-anchor="middle" font-family="'Fredoka', 'Nunito', system-ui, sans-serif" font-weight="800" font-size="140" letter-spacing="-4" fill="#231403">RR</text>
+</svg>
