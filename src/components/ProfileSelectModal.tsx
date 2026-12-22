@@ -267,6 +267,26 @@ export function ProfileSelectModal({
                     </span>
                   ))}
                 </div>
+
+                {/* Class Perk & Watch-Out Traits */}
+                <div className="mt-2 pt-1.5 border-t border-dashed border-[#e0d2ba] space-y-1 text-[10px] leading-snug">
+                  <div className="flex items-start gap-1.5">
+                    <span className="px-1.5 py-0.2 rounded-md bg-[#edf7f1] border border-[#b7dcc6] text-[#0f764a] font-extrabold text-[9px] uppercase tracking-wide shrink-0">
+                      Perk
+                    </span>
+                    <span className="font-semibold text-[#2c241b]">
+                      {profile.perkDetail}
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-1.5">
+                    <span className="px-1.5 py-0.2 rounded-md bg-[#fdf3e7] border border-[#e3c090] text-[#92400e] font-extrabold text-[9px] uppercase tracking-wide shrink-0">
+                      Con
+                    </span>
+                    <span className="font-semibold text-[#5c4e3e]">
+                      {profile.hazardDetail}
+                    </span>
+                  </div>
+                </div>
               </button>
             );
           })}

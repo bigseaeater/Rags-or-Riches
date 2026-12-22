@@ -137,10 +137,33 @@ export function FinancialProfileModal({
         </div>
 
         {/* Archetype Tagline */}
-        <div className="modal-inner-box rounded-2xl px-3 py-2.5 mb-3">
+        <div className="modal-inner-box rounded-2xl px-3 py-2.5 mb-2.5">
           <p className="text-xs font-semibold text-[#2c241b] leading-relaxed">
             {summary.tagline}
           </p>
+        </div>
+
+        {/* Active Class Perk & Watch-Out */}
+        <div
+          id="profile-class-traits"
+          className="modal-inner-box rounded-2xl px-3 py-2 mb-3 space-y-1.5 text-[11px] leading-snug"
+        >
+          <div className="flex items-start gap-1.5">
+            <span className="px-1.5 py-0.5 rounded-md bg-[#edf7f1] border border-[#b7dcc6] text-[#0f764a] font-extrabold text-[9px] uppercase tracking-wide shrink-0">
+              Perk
+            </span>
+            <span className="font-semibold text-[#1f1b16]">
+              <strong>{profile.perkLabel}:</strong> {profile.perkDetail}
+            </span>
+          </div>
+          <div className="flex items-start gap-1.5">
+            <span className="px-1.5 py-0.5 rounded-md bg-[#fdf3e7] border border-[#e3c090] text-[#92400e] font-extrabold text-[9px] uppercase tracking-wide shrink-0">
+              Con
+            </span>
+            <span className="font-semibold text-[#5c4e3e]">
+              <strong>{profile.hazardLabel}:</strong> {profile.hazardDetail}
+            </span>
+          </div>
         </div>
 
         {/* Dynamic Habit Breakdown Grid */}

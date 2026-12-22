@@ -171,11 +171,24 @@ export const BOARD_SPACES: BoardSpace[] = buildPerimeterCoords(BOARD_GRID_SIZE).
   }
 );
 
+export const CORE_SPLIT_TICKERS: StockTicker[] = [
+  'VLTG',
+  'APEX',
+  'CRFT',
+  'NEXO',
+  'BRCK',
+];
+export const LOGISTICS_DELIVERY_BONUS = 300;
+
 export const STARTING_PROFILES: StartingProfile[] = [
   {
     id: 'auto_tech',
     title: 'Automotive Tech',
     tagline: 'Solid monthly Payday (+$830/mo) with 3 starting debts to clear.',
+    perkLabel: 'DIY Mechanic',
+    perkDetail: 'Waives major car & transmission repair events ($0).',
+    hazardLabel: 'Shop Tool Upgrade',
+    hazardDetail: 'Occasional Shop Tool / Scanner Upgrade event.',
     jobIncomeLabel: 'Monthly Job Income',
     startingCash: 1500,
     monthlyJobIncome: 4400,
@@ -208,6 +221,10 @@ export const STARTING_PROFILES: StartingProfile[] = [
     id: 'boutique_owner',
     title: 'Boutique Shop Owner',
     tagline: 'Strong cash cushion ($2,200) and balanced freedom bar ($3,160/mo).',
+    perkLabel: 'Wholesale Access',
+    perkDetail: '50% off personal shopping & wardrobe Lifestyle costs.',
+    hazardLabel: 'Seasonal Markdown',
+    hazardDetail: 'Occasional Unsold Inventory / Seasonal Markdown event.',
     jobIncomeLabel: 'Monthly Shop Income',
     startingCash: 2200,
     monthlyJobIncome: 3800,
@@ -240,6 +257,10 @@ export const STARTING_PROFILES: StartingProfile[] = [
     id: 'registered_nurse',
     title: 'Registered Nurse',
     tagline: 'High Payday (+$1,060/mo) balanced against student & auto loans.',
+    perkLabel: 'Clinical Care Perk',
+    perkDetail: 'Waives minor medical & urgent care bill events ($0).',
+    hazardLabel: 'CEU & Shift Strain',
+    hazardDetail: 'Occasional License/CEU Fee or Double-Shift Burnout event.',
     jobIncomeLabel: 'Monthly Hospital Income',
     startingCash: 1800,
     monthlyJobIncome: 5200,
@@ -272,6 +293,10 @@ export const STARTING_PROFILES: StartingProfile[] = [
     id: 'logistics_driver',
     title: 'Delivery & Logistics Driver',
     tagline: 'Big starting cash ($2,600) and the lowest Stage 1 escape bar ($2,700/mo).',
+    perkLabel: 'Route Insider',
+    perkDetail: 'Waives moving/shipping fees ($0) & boosts side-delivery cash (+$300).',
+    hazardLabel: 'DOT & Tire Upkeep',
+    hazardDetail: 'Occasional Commercial Tire / DOT Inspection Fee event.',
     jobIncomeLabel: 'Monthly Route Income',
     startingCash: 2600,
     monthlyJobIncome: 3400,
@@ -1842,9 +1867,94 @@ export const LIFE_MARKET_EVENTS: EventCard[] = [
       'Pay $150 per owned non-stock asset (min $300, max $1,500) in cash now, OR add it to a 10%/mo Maintenance Credit Line.',
     effectType: 'maintenance_surge',
   },
+  // Stock Split & Reverse Split Events
+  {
+    id: 'ev-17',
+    title: 'Stock Split (2× Value!)',
+    tag: 'Market Event',
+    description:
+      'A breakout earnings catalyst triggers a 2-for-1 surge! Any shares you hold of the featured stock immediately double in holding value.',
+    effectType: 'stock_split',
+  },
+  {
+    id: 'ev-18',
+    title: 'Reverse Split (0.5× Value)',
+    tag: 'Market Event',
+    description:
+      'A painful restructuring forces a reverse split. Any shares you hold of the featured stock immediately drop to half their holding value.',
+    effectType: 'reverse_stock_split',
+  },
+  // Class Perk Trigger Events
+  {
+    id: 'ev-19',
+    title: 'Minor Medical & Urgent Care Bill',
+    tag: 'Life Event',
+    description:
+      'An unexpected clinic visit arrives. Pay $750 cash now, OR add a $750 Medical Credit Balance (+$95/mo expense).',
+    effectType: 'urgent_care_bill',
+  },
+  {
+    id: 'ev-20',
+    title: 'Moving, Freight & Shipping Fee',
+    tag: 'Life Event',
+    description:
+      'Unexpected freight and moving charges hit. Pay $650 cash now, OR skip your next Payday bonus.',
+    effectType: 'shipping_moving_fee',
+  },
 ];
 
-/** 6 Dedicated Market Desk Scenarios (Spaces 5 & 18) */
+/** Class-specific Watch-Out (Hazard) events included for the active profile */
+export const CLASS_HAZARD_EVENTS: EventCard[] = [
+  {
+    id: 'hz-auto',
+    title: 'Shop Tool & Scanner Upgrade',
+    tag: 'Life Event',
+    forProfileId: 'auto_tech',
+    description:
+      'New vehicle telemetry requires a diagnostic scanner update. Pay $850 cash now, OR finance an $850 Tool Credit (+$110/mo).',
+    effectType: 'hazard_shop_scanner',
+  },
+  {
+    id: 'hz-boutique',
+    title: 'Unsold Inventory / Seasonal Markdown',
+    tag: 'Market Event',
+    forProfileId: 'boutique_owner',
+    description:
+      'Slow foot traffic leaves seasonal stock on the racks. Absorb a $750 cash markdown now, OR skip your next Payday bonus.',
+    effectType: 'hazard_unsold_inventory',
+  },
+  {
+    id: 'hz-nurse',
+    title: 'License / CEU Fee & Double-Shift Strain',
+    tag: 'Life Event',
+    forProfileId: 'registered_nurse',
+    description:
+      'Mandatory license & CEU renewal ($550 cash) plus a double-shift weekend (-12 Happiness), OR take an unpaid recovery shift (skip next Payday, -4 Happiness).',
+    effectType: 'hazard_nurse_ceu_shift',
+  },
+  {
+    id: 'hz-logistics',
+    title: 'Commercial Tire & DOT Inspection Fee',
+    tag: 'Life Event',
+    forProfileId: 'logistics_driver',
+    description:
+      'Your work rig needs commercial tires and a DOT inspection. Pay $800 cash now, OR finance an $800 Fleet Credit (+$100/mo).',
+    effectType: 'hazard_dot_tire_fee',
+  },
+];
+
+export function buildEventDeckForProfile(
+  profileId?: StartingProfile['id'] | null
+): EventCard[] {
+  if (!profileId) return [...LIFE_MARKET_EVENTS];
+  const classHazards = CLASS_HAZARD_EVENTS.filter(
+    (c) => c.forProfileId === profileId
+  );
+  // Include 2 copies of the active profile's class hazard so players genuinely feel their class con
+  return [...LIFE_MARKET_EVENTS, ...classHazards, ...classHazards];
+}
+
+/** 8 Dedicated Market Desk Scenarios */
 export const MARKET_DESK_EVENTS: EventCard[] = [
   {
     id: 'mk-1',
@@ -1894,9 +2004,25 @@ export const MARKET_DESK_EVENTS: EventCard[] = [
       'Lenders raise down-payment requirements by +25% on your next deal — unless you hold $3,000+ Cash on Hand to qualify for prime terms.',
     effectType: 'market_credit_crunch',
   },
+  {
+    id: 'mk-7',
+    title: 'Stock Split (2× Value!)',
+    tag: 'Market Desk',
+    description:
+      'Momentum sends a featured ticker soaring! Any shares you hold of this stock immediately double in holding value.',
+    effectType: 'stock_split',
+  },
+  {
+    id: 'mk-8',
+    title: 'Reverse Split (0.5× Value)',
+    tag: 'Market Desk',
+    description:
+      'A surprise reverse split cuts share value in half. Any shares you hold of this stock immediately drop to 50% holding value.',
+    effectType: 'reverse_stock_split',
+  },
 ];
 
-/** 5 Dedicated Side Hustle Scenarios (Space 15) */
+/** 6 Dedicated Side Hustle Scenarios */
 export const SIDE_HUSTLE_EVENTS: EventCard[] = [
   {
     id: 'sh-1',
@@ -1938,9 +2064,17 @@ export const SIDE_HUSTLE_EVENTS: EventCard[] = [
       'Spot undervalued local equipment: front $600 cash to refurbish and flip it immediately for +$1,350 (+$750 net profit!), OR pass.',
     effectType: 'hustle_gear_flip',
   },
+  {
+    id: 'sh-6',
+    title: 'Express Courier & Side-Delivery Sprint',
+    tag: 'Side Hustle',
+    description:
+      'Run local rush deliveries over the weekend. Collect +$700 straight into Cash on Hand (+$300 extra for Delivery & Logistics Drivers).',
+    effectType: 'hustle_side_delivery',
+  },
 ];
 
-/** Charity Fast-Track Card (Space 7) */
+/** Charity Fast-Track Card */
 export const CHARITY_CARD: EventCard = {
   id: 'ch-1',
   title: 'Community Give-Back & Fast Track',
@@ -1950,7 +2084,7 @@ export const CHARITY_CARD: EventCard = {
   effectType: 'charity_fast_track',
 };
 
-/** 6 Starter Lifestyle Choice Cards (Spaces 6, 13, 18) */
+/** 7 Lifestyle Choice Cards */
 export const LIFESTYLE_CARDS: LifestyleCard[] = [
   {
     id: 'ls-1',
@@ -2030,6 +2164,7 @@ export const LIFESTYLE_CARDS: LifestyleCard[] = [
       impactLabel: 'Pay $250 cash',
       happinessDelta: -5,
       cashDelta: -250,
+      isAutoRepairEligible: true,
     },
   },
   {
@@ -2066,6 +2201,25 @@ export const LIFESTYLE_CARDS: LifestyleCard[] = [
       label: 'Protect Time Off',
       impactLabel: '$0 change',
       happinessDelta: 6,
+    },
+  },
+  {
+    id: 'ls-7',
+    title: 'Wardrobe & Personal Shopping Refresh',
+    prompt: 'Treat yourself to a fresh seasonal wardrobe and personal style upgrade, or hold off?',
+    optionA: {
+      id: 'a',
+      label: 'Refresh Wardrobe',
+      impactLabel: 'Pay $700 cash',
+      happinessDelta: 16,
+      cashDelta: -700,
+      isBoutiqueDiscountEligible: true,
+    },
+    optionB: {
+      id: 'b',
+      label: 'Skip Shopping',
+      impactLabel: '$0 cost',
+      happinessDelta: -6,
     },
   },
 ];

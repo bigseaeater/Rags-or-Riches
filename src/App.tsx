@@ -221,6 +221,7 @@ export default function App() {
       {state.activeModal?.type === 'event' && (
         <EventCardModal
           card={state.activeModal.card}
+          profileId={state.profile.id}
           cashOnHand={state.cashOnHand}
           assets={state.assets}
           liabilities={state.liabilities}
@@ -233,6 +234,7 @@ export default function App() {
       {state.activeModal?.type === 'lifestyle' && (
         <LifestyleModal
           card={state.activeModal.card}
+          profileId={state.profile.id}
           cashOnHand={state.cashOnHand}
           happiness={state.happiness}
           onChoose={resolveLifestyleChoice}

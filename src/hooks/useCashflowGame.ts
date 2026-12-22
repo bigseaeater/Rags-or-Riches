@@ -3,13 +3,14 @@ import {
   BIG_DEALS,
   BOARD_SPACES,
   BOARD_START_INDEX,
+  buildEventDeckForProfile,
   buildSmallDealDeck,
   BURNOUT_RECOVERY_HAPPINESS,
   BURNOUT_THRESHOLD,
   CHARITY_CARD,
+  CORE_SPLIT_TICKERS,
   CREDIT_POINTS_TARGET,
   generateStockDealCard,
-  LIFE_MARKET_EVENTS,
   LIFESTYLE_CARDS,
   MARKET_DESK_EVENTS,
   MILLIONAIRE_STAGE_2_TARGET,
@@ -19,6 +20,7 @@ import {
   STAGE_2_TARGET,
   STARTING_HAPPINESS,
   STARTING_PROFILES,
+  STOCK_DEFINITIONS,
   TAX_AUDIT_PLAN_MONTHLY_RATE,
   VACANCY_RESERVE_THRESHOLD,
   WELLNESS_HAPPINESS_DRIFT,
@@ -36,6 +38,7 @@ import type {
   StandardDealCard,
   StartingProfile,
   StockDealCard,
+  StockSplitSnapshot,
   ToastItem,
 } from '../types/game';
 import {
@@ -49,8 +52,10 @@ import {
   computeTaxAuditPenalty,
   formatCurrency,
   formatShareCurrency,
+  getClassEventPerk,
   getDealAssetClass,
   getEffectiveDealTerms,
+  getEffectiveLifestyleOption,
   shuffleDeck,
 } from '../utils/finance';
 
@@ -98,7 +103,7 @@ function createInitialState(
       liabilities: [],
       smallDeck: shuffleDeck(buildSmallDealDeck()),
       bigDeck: shuffleDeck(BIG_DEALS),
-      eventDeck: shuffleDeck(LIFE_MARKET_EVENTS),
+      eventDeck: shuffleDeck(buildEventDeckForProfile(null)),
       marketDeck: shuffleDeck(MARKET_DESK_EVENTS),
       hustleDeck: shuffleDeck(SIDE_HUSTLE_EVENTS),
       lifestyleDeck: shuffleDeck(LIFESTYLE_CARDS),
@@ -139,7 +144,7 @@ function createInitialState(
     })),
     smallDeck: shuffleDeck(buildSmallDealDeck()),
     bigDeck: shuffleDeck(BIG_DEALS),
-    eventDeck: shuffleDeck(LIFE_MARKET_EVENTS),
+    eventDeck: shuffleDeck(buildEventDeckForProfile(profile.id)),
     marketDeck: shuffleDeck(MARKET_DESK_EVENTS),
     hustleDeck: shuffleDeck(SIDE_HUSTLE_EVENTS),
     lifestyleDeck: shuffleDeck(LIFESTYLE_CARDS),
@@ -551,72 +556,75 @@ export function useCashflowGame() {
         pathIndices.push((startPos + i) % BOARD_SPACES.length);
       }
 
+      let shortfallNeeded = 0;
+      let uncollectedPaydays = 0;
+      let totalPaydayAdded = 0;
+      let skippedCount = 0;
+
       pathIndices.forEach((tileIdx, stepIdx) => {
         const hopTimer = window.setTimeout(() => {
-          setState((prev) => ({
-            ...prev,
-            position: tileIdx,
-            lastDiceRoll: rolled,
-          }));
+          const isPaydayTile = BOARD_SPACES[tileIdx].type === 'payday';
 
-          if (BOARD_SPACES[tileIdx].type === 'payday') {
+          if (isPaydayTile) {
             setPaydayFlashIndex(tileIdx);
             const clearFlash = window.setTimeout(() => {
               setPaydayFlashIndex(null);
             }, slideMs);
             timersRef.current.push(clearFlash);
-          }
 
-          if (stepIdx === pathIndices.length - 1) {
-            const settleTimer = window.setTimeout(() => {
-              setIsRolling(false);
+            const cur = stateRef.current;
+            const snap = computeFinancials(cur);
+            const driftPerPayday = cur.wellnessActive
+              ? WELLNESS_HAPPINESS_DRIFT
+              : PAYDAY_HAPPINESS_DRIFT;
+            const nextHappiness = clampHappiness(cur.happiness + driftPerPayday);
 
-              const prev = stateRef.current;
-              const snap = computeFinancials(prev);
-              const paydaysHit = pathIndices.filter(
-                (idx) => BOARD_SPACES[idx].type === 'payday'
-              ).length;
-
-              let cashOnHand = prev.cashOnHand;
-              let skipNextPaydays = prev.skipNextPaydays;
-              let shortfallNeeded = 0;
-              let uncollectedPaydays = 0;
-              let totalPaydayAdded = 0;
-              let skippedCount = 0;
-
-              for (let p = 0; p < paydaysHit; p += 1) {
-                if (skipNextPaydays > 0) {
-                  skipNextPaydays -= 1;
-                  skippedCount += 1;
-                } else if (cashOnHand + snap.nextPayday < 0) {
-                  shortfallNeeded = Math.abs(cashOnHand + snap.nextPayday);
-                  uncollectedPaydays = paydaysHit - p - 1;
-                  break;
-                } else {
-                  cashOnHand += snap.nextPayday;
-                  totalPaydayAdded += snap.nextPayday;
-                }
+            if (cur.skipNextPaydays > 0) {
+              skippedCount += 1;
+              const stepped: GameState = {
+                ...cur,
+                position: tileIdx,
+                lastDiceRoll: rolled,
+                skipNextPaydays: cur.skipNextPaydays - 1,
+                happiness: nextHappiness,
+              };
+              stateRef.current = stepped;
+              setState(stepped);
+              pushToast('Payday Skipped', 'neutral', 'Deferred bill settled');
+            } else if (cur.cashOnHand + snap.nextPayday < 0) {
+              if (shortfallNeeded === 0) {
+                shortfallNeeded = Math.abs(cur.cashOnHand + snap.nextPayday);
+              } else {
+                uncollectedPaydays += 1;
               }
+              const stepped: GameState = {
+                ...cur,
+                position: tileIdx,
+                lastDiceRoll: rolled,
+                happiness: nextHappiness,
+              };
+              stateRef.current = stepped;
+              setState(stepped);
+            } else {
+              const nextCash = cur.cashOnHand + snap.nextPayday;
+              totalPaydayAdded += snap.nextPayday;
+              const stepped: GameState = {
+                ...cur,
+                position: tileIdx,
+                lastDiceRoll: rolled,
+                cashOnHand: nextCash,
+                happiness: nextHappiness,
+              };
+              stateRef.current = stepped;
+              setState(stepped);
 
-              // Passing/landing on Payday applies -3 grind drift (-1 with Gym & Wellness)
-              const driftPerPayday = prev.wellnessActive
-                ? WELLNESS_HAPPINESS_DRIFT
-                : PAYDAY_HAPPINESS_DRIFT;
-              const happinessDrift = paydaysHit * driftPerPayday;
-              const nextHappiness = clampHappiness(prev.happiness + happinessDrift);
-
-              if (skippedCount > 0) {
-                pushToast('Payday Skipped', 'neutral', 'Deferred bill settled');
-              }
-              if (totalPaydayAdded !== 0) {
-                pushToast(
-                  `Payday ${formatCurrency(totalPaydayAdded, { signed: true })}`,
-                  totalPaydayAdded > 0 ? 'positive' : 'negative',
-                  `Cash ${formatCurrency(cashOnHand)} · Mood ${happinessDrift}`
-                );
-              }
+              pushToast(
+                `${formatCurrency(snap.nextPayday, { signed: true })} Payday!`,
+                snap.nextPayday >= 0 ? 'positive' : 'negative',
+                `Cash ${formatCurrency(nextCash)} · Mood ${driftPerPayday}`
+              );
               if (
-                prev.happiness >= BURNOUT_THRESHOLD &&
+                cur.happiness >= BURNOUT_THRESHOLD &&
                 nextHappiness < BURNOUT_THRESHOLD
               ) {
                 pushToast(
@@ -625,7 +633,26 @@ export function useCashflowGame() {
                   'Skip next turn to recover to 40'
                 );
               }
+            }
+          } else {
+            const cur = stateRef.current;
+            const stepped: GameState = {
+              ...cur,
+              position: tileIdx,
+              lastDiceRoll: rolled,
+            };
+            stateRef.current = stepped;
+            setState(stepped);
+          }
 
+          if (stepIdx === pathIndices.length - 1) {
+            const settleTimer = window.setTimeout(() => {
+              setIsRolling(false);
+
+              const prev = stateRef.current;
+              const cashOnHand = prev.cashOnHand;
+              const nextHappiness = prev.happiness;
+              const skipNextPaydays = prev.skipNextPaydays;
               const landedSpace = BOARD_SPACES[tileIdx];
               const nextTurn = prev.turn + 1;
               const nextDoubleDice = useDouble
@@ -654,14 +681,106 @@ export function useCashflowGame() {
                 return;
               }
 
+              const applyStockSplitIfNeeded = (
+                drawnCard: EventCard,
+                currentAssets: OwnedAsset[]
+              ): {
+                card: EventCard;
+                assets: OwnedAsset[];
+                splitToast?: {
+                  label: string;
+                  tone: ToastItem['tone'];
+                  detail: string;
+                };
+              } => {
+                if (
+                  drawnCard.effectType !== 'stock_split' &&
+                  drawnCard.effectType !== 'reverse_stock_split'
+                ) {
+                  return { card: drawnCard, assets: currentAssets };
+                }
+
+                const ticker =
+                  CORE_SPLIT_TICKERS[
+                    Math.floor(Math.random() * CORE_SPLIT_TICKERS.length)
+                  ];
+                const stockDef = STOCK_DEFINITIONS[ticker];
+                const multiplier: 2 | 0.5 =
+                  drawnCard.effectType === 'stock_split' ? 2 : 0.5;
+                const held = currentAssets.find(
+                  (a) => a.stockTicker === ticker
+                );
+
+                const beforeShares = held?.shares ?? 0;
+                const beforeValue = Math.round(held?.costBasis ?? 0);
+                const afterValue =
+                  beforeValue > 0 ? Math.round(beforeValue * multiplier) : 0;
+                const afterShares =
+                  beforeShares > 0
+                    ? multiplier === 2
+                      ? beforeShares * 2
+                      : Math.max(1, Math.round(beforeShares * 0.5))
+                    : 0;
+                const netDelta = afterValue - beforeValue;
+
+                const snapshot: StockSplitSnapshot = {
+                  ticker,
+                  stockName: stockDef.name,
+                  multiplier,
+                  beforeShares,
+                  afterShares,
+                  beforeValue,
+                  afterValue,
+                  netDelta,
+                };
+
+                if (!held || beforeShares === 0) {
+                  return {
+                    card: { ...drawnCard, splitSnapshot: snapshot },
+                    assets: currentAssets,
+                  };
+                }
+
+                const updatedAssets = currentAssets.map((asset) => {
+                  if (asset.id !== held.id) return asset;
+                  const divPerShare =
+                    asset.dividendPerShare ?? stockDef.monthlyDividend;
+                  return {
+                    ...asset,
+                    shares: afterShares,
+                    costBasis: afterValue,
+                    avgCostPerShare: Number(
+                      (afterValue / afterShares).toFixed(2)
+                    ),
+                    monthlyCashFlow: Number(
+                      (afterShares * divPerShare).toFixed(2)
+                    ),
+                  };
+                });
+
+                return {
+                  card: { ...drawnCard, splitSnapshot: snapshot },
+                  assets: updatedAssets,
+                  splitToast: {
+                    label: `${ticker} ${multiplier === 2 ? '2× Split!' : 'Reverse Split'}`,
+                    tone: netDelta >= 0 ? 'gold' : 'negative',
+                    detail: `${formatCurrency(netDelta, { signed: true })} holding value`,
+                  },
+                };
+              };
+
               let smallDeck = prev.smallDeck;
               let bigDeck = prev.bigDeck;
               let eventDeck = prev.eventDeck;
               let marketDeck = prev.marketDeck;
               let hustleDeck = prev.hustleDeck;
               let lifestyleDeck = prev.lifestyleDeck;
+              let nextAssets = prev.assets;
               let activeModal: ActiveModal = null;
               let logMsg = `Rolled ${rolled} → ${landedSpace.label}`;
+              let splitToastToPush:
+                | { label: string; tone: ToastItem['tone']; detail: string }
+                | undefined;
 
               if (landedSpace.type === 'deal') {
                 const drawSmall = Math.random() < MYSTERY_SMALL_DEAL_PROBABILITY;
@@ -688,11 +807,18 @@ export function useCashflowGame() {
                 }
               } else if (landedSpace.type === 'event') {
                 if (eventDeck.length === 0)
-                  eventDeck = shuffleDeck(LIFE_MARKET_EVENTS);
-                const [card, ...rest] = eventDeck;
+                  eventDeck = shuffleDeck(
+                    buildEventDeckForProfile(prev.profile?.id)
+                  );
+                const [drawn, ...rest] = eventDeck;
                 eventDeck = rest;
-                activeModal = { type: 'event', card };
-                logMsg = `Rolled ${rolled} → ${card.tag}`;
+                const splitRes = applyStockSplitIfNeeded(drawn, nextAssets);
+                nextAssets = splitRes.assets;
+                splitToastToPush = splitRes.splitToast;
+                activeModal = { type: 'event', card: splitRes.card };
+                logMsg = splitRes.card.splitSnapshot
+                  ? `Rolled ${rolled} → ${splitRes.card.splitSnapshot.ticker} ${splitRes.card.title}`
+                  : `Rolled ${rolled} → ${splitRes.card.tag}`;
               } else if (landedSpace.type === 'lifestyle') {
                 if (lifestyleDeck.length === 0)
                   lifestyleDeck = shuffleDeck(LIFESTYLE_CARDS);
@@ -703,10 +829,15 @@ export function useCashflowGame() {
               } else if (landedSpace.type === 'market') {
                 if (marketDeck.length === 0)
                   marketDeck = shuffleDeck(MARKET_DESK_EVENTS);
-                const [card, ...rest] = marketDeck;
+                const [drawn, ...rest] = marketDeck;
                 marketDeck = rest;
-                activeModal = { type: 'event', card };
-                logMsg = `Rolled ${rolled} → Market Desk`;
+                const splitRes = applyStockSplitIfNeeded(drawn, nextAssets);
+                nextAssets = splitRes.assets;
+                splitToastToPush = splitRes.splitToast;
+                activeModal = { type: 'event', card: splitRes.card };
+                logMsg = splitRes.card.splitSnapshot
+                  ? `Rolled ${rolled} → ${splitRes.card.splitSnapshot.ticker} ${splitRes.card.title}`
+                  : `Rolled ${rolled} → Market Desk`;
               } else if (landedSpace.type === 'side_hustle') {
                 if (hustleDeck.length === 0)
                   hustleDeck = shuffleDeck(SIDE_HUSTLE_EVENTS);
@@ -729,7 +860,7 @@ export function useCashflowGame() {
                 logMsg =
                   skippedCount > 0
                     ? `Rolled ${rolled} → Payday skipped`
-                    : `Rolled ${rolled} → Payday ${formatCurrency(totalPaydayAdded, { signed: true })}`;
+                    : `Rolled ${rolled} → Payday ${formatCurrency(totalPaydayAdded, { signed: true })}!`;
               }
 
               const nextDecisionStats: PlayerDecisionStats =
@@ -750,6 +881,7 @@ export function useCashflowGame() {
                 skipNextPaydays,
                 doubleDiceTurnsLeft: nextDoubleDice,
                 decisionStats: nextDecisionStats,
+                assets: nextAssets,
                 smallDeck,
                 bigDeck,
                 eventDeck,
@@ -759,6 +891,14 @@ export function useCashflowGame() {
                 activeModal,
                 lastLogMessage: logMsg,
               };
+
+              if (splitToastToPush) {
+                pushToast(
+                  splitToastToPush.label,
+                  splitToastToPush.tone,
+                  splitToastToPush.detail
+                );
+              }
 
               let vacancyEnded = false;
               if (landedSpace.type === 'payday') {
@@ -1104,12 +1244,22 @@ export function useCashflowGame() {
     ) => {
       const prev = stateRef.current;
       const snap = computeFinancials(prev);
+      const classPerk = getClassEventPerk(prev.profile?.id, card.effectType);
       let next: GameState = { ...prev, activeModal: null };
       let toastToPush: {
         label: string;
         tone: ToastItem['tone'];
         detail?: string;
       } | null = null;
+
+      if (classPerk?.waived) {
+        next.lastLogMessage = `${card.title}: ${classPerk.badgeText}`;
+        const { next: finalState } = finishTurnTick(next, false);
+        stateRef.current = finalState;
+        setState(finalState);
+        pushToast(classPerk.badgeText, 'gold', classPerk.reason);
+        return;
+      }
 
       switch (card.effectType) {
         case 'repair_or_credit': {
@@ -1252,9 +1402,18 @@ export function useCashflowGame() {
         }
 
         case 'side_bonus': {
-          next.cashOnHand = prev.cashOnHand + 1500;
-          next.lastLogMessage = 'Collected +$1,500 Side Bonus!';
-          toastToPush = { label: '+$1,500 Cash', tone: 'positive', detail: 'Side Bonus / Refund' };
+          const bonusCash = 1500 + (classPerk?.bonusCash ?? 0);
+          next.cashOnHand = prev.cashOnHand + bonusCash;
+          next.lastLogMessage = classPerk?.bonusCash
+            ? `Collected +${formatCurrency(bonusCash)} Side Bonus (includes +${formatCurrency(classPerk.bonusCash)} Class Perk)!`
+            : 'Collected +$1,500 Side Bonus!';
+          toastToPush = {
+            label: `+${formatCurrency(bonusCash)} Cash`,
+            tone: classPerk?.bonusCash ? 'gold' : 'positive',
+            detail: classPerk?.bonusCash
+              ? `Includes +${formatCurrency(classPerk.bonusCash)} Route Insider perk`
+              : 'Side Bonus / Refund',
+          };
           break;
         }
 
@@ -1483,9 +1642,158 @@ export function useCashflowGame() {
         }
 
         case 'hustle_overtime': {
-          next.cashOnHand = prev.cashOnHand + 900;
-          next.lastLogMessage = 'Weekend Overtime: +$900 cash!';
-          toastToPush = { label: '+$900 Cash', tone: 'positive', detail: 'Overtime shift complete' };
+          const totalGain = 900 + (classPerk?.bonusCash ?? 0);
+          next.cashOnHand = prev.cashOnHand + totalGain;
+          next.lastLogMessage = classPerk?.bonusCash
+            ? `Weekend Overtime: +${formatCurrency(totalGain)} (incl. +${formatCurrency(classPerk.bonusCash)} Route Insider bonus)!`
+            : 'Weekend Overtime: +$900 cash!';
+          toastToPush = {
+            label: `+${formatCurrency(totalGain)} Cash`,
+            tone: classPerk?.bonusCash ? 'gold' : 'positive',
+            detail: classPerk?.bonusCash ? classPerk.badgeText : 'Overtime shift complete',
+          };
+          break;
+        }
+
+        case 'hustle_side_delivery': {
+          const totalGain = 700 + (classPerk?.bonusCash ?? 0);
+          next.cashOnHand = prev.cashOnHand + totalGain;
+          next.lastLogMessage = classPerk?.bonusCash
+            ? `Express Side Delivery: +${formatCurrency(totalGain)} (incl. +${formatCurrency(classPerk.bonusCash)} Route Insider bonus)!`
+            : 'Express Side Delivery: +$700 cash!';
+          toastToPush = {
+            label: `+${formatCurrency(totalGain)} Cash`,
+            tone: classPerk?.bonusCash ? 'gold' : 'positive',
+            detail: classPerk?.bonusCash ? classPerk.badgeText : 'Local courier run complete',
+          };
+          break;
+        }
+
+        case 'stock_split':
+        case 'reverse_stock_split': {
+          const s = card.splitSnapshot;
+          if (s && s.beforeShares > 0) {
+            next.lastLogMessage = `${card.title}: ${s.ticker} ${formatCurrency(s.beforeValue)} → ${formatCurrency(s.afterValue)} (${formatCurrency(s.netDelta, { signed: true })}).`;
+          } else if (s) {
+            next.lastLogMessage = `${card.title}: ${s.ticker} (no shares owned).`;
+          } else {
+            next.lastLogMessage = `${card.title} acknowledged.`;
+          }
+          break;
+        }
+
+        case 'urgent_care_bill': {
+          if (choice === 'pay_cash' && prev.cashOnHand >= 750) {
+            next.cashOnHand = prev.cashOnHand - 750;
+            next.lastLogMessage = 'Paid $750 Urgent Care Clinic bill.';
+            toastToPush = { label: '-$750 Cash', tone: 'negative', detail: 'Medical bill paid' };
+          } else {
+            next.liabilities = [
+              ...prev.liabilities,
+              {
+                id: nextId('medcredit'),
+                name: 'Medical Credit Plan',
+                kind: 'credit_cards',
+                balance: 750,
+                monthlyExpense: 95,
+              },
+            ];
+            next.lastLogMessage = 'Added $750 Medical Credit Plan (+$95/mo expense).';
+            toastToPush = { label: '+$95/mo Expense', tone: 'negative', detail: '$750 Medical Credit' };
+          }
+          break;
+        }
+
+        case 'shipping_moving_fee': {
+          if (choice === 'pay_cash' && prev.cashOnHand >= 650) {
+            next.cashOnHand = prev.cashOnHand - 650;
+            next.lastLogMessage = 'Paid $650 moving & delivery fee.';
+            toastToPush = { label: '-$650 Cash', tone: 'negative', detail: 'Freight fee paid' };
+          } else {
+            next.skipNextPaydays = prev.skipNextPaydays + 1;
+            next.lastLogMessage = 'Deferred freight fee — next Payday will be skipped.';
+            toastToPush = { label: 'Next Payday Skipped', tone: 'negative', detail: 'Freight balance deferred' };
+          }
+          break;
+        }
+
+        case 'hazard_shop_scanner': {
+          if (choice === 'pay_cash' && prev.cashOnHand >= 850) {
+            next.cashOnHand = prev.cashOnHand - 850;
+            next.lastLogMessage = 'Paid $850 for diagnostic scanner upgrade.';
+            toastToPush = { label: '-$850 Cash', tone: 'negative', detail: 'Shop tool upgrade paid' };
+          } else {
+            next.liabilities = [
+              ...prev.liabilities,
+              {
+                id: nextId('toolcredit'),
+                name: 'Tool Truck Credit',
+                kind: 'credit_cards',
+                balance: 850,
+                monthlyExpense: 110,
+              },
+            ];
+            next.lastLogMessage = 'Added $850 Tool Truck Credit (+$110/mo expense).';
+            toastToPush = { label: '+$110/mo Expense', tone: 'negative', detail: '$850 Tool Truck Credit' };
+          }
+          break;
+        }
+
+        case 'hazard_unsold_inventory': {
+          if (choice === 'pay_cash' && prev.cashOnHand >= 750) {
+            next.cashOnHand = prev.cashOnHand - 750;
+            next.lastLogMessage = 'Absorbed $750 seasonal inventory markdown.';
+            toastToPush = { label: '-$750 Cash', tone: 'negative', detail: 'Inventory markdown cleared' };
+          } else {
+            next.skipNextPaydays = prev.skipNextPaydays + 1;
+            next.lastLogMessage = 'Markdown loss — next Payday will be skipped.';
+            toastToPush = { label: 'Next Payday Skipped', tone: 'negative', detail: 'Unsold inventory write-down' };
+          }
+          break;
+        }
+
+        case 'hazard_dot_tire_fee': {
+          if (choice === 'pay_cash' && prev.cashOnHand >= 800) {
+            next.cashOnHand = prev.cashOnHand - 800;
+            next.lastLogMessage = 'Paid $800 DOT inspection & tire replacement.';
+            toastToPush = { label: '-$800 Cash', tone: 'negative', detail: 'DOT & tires cleared' };
+          } else {
+            next.liabilities = [
+              ...prev.liabilities,
+              {
+                id: nextId('fleetcredit'),
+                name: 'Fleet Tire Credit',
+                kind: 'credit_cards',
+                balance: 800,
+                monthlyExpense: 100,
+              },
+            ];
+            next.lastLogMessage = 'Added $800 Fleet Tire Credit (+$100/mo expense).';
+            toastToPush = { label: '+$100/mo Expense', tone: 'negative', detail: '$800 Fleet Tire Credit' };
+          }
+          break;
+        }
+
+        case 'hazard_nurse_ceu_shift': {
+          if (choice === 'pay_cash' && prev.cashOnHand >= 550) {
+            next.cashOnHand = prev.cashOnHand - 550;
+            next.happiness = clampHappiness(prev.happiness - 12);
+            next.lastLogMessage = 'Paid $550 CEU fee & worked double-shift (-12 Happiness).';
+            toastToPush = {
+              label: '-$550 · -12 Mood',
+              tone: 'negative',
+              detail: next.happiness < BURNOUT_THRESHOLD ? 'Burnout triggered!' : 'License & shift covered',
+            };
+          } else {
+            next.skipNextPaydays = prev.skipNextPaydays + 1;
+            next.happiness = clampHappiness(prev.happiness - 4);
+            next.lastLogMessage = 'Took unpaid CEU days — skipped next Payday (-4 Happiness).';
+            toastToPush = {
+              label: 'Skip Payday · -4 Mood',
+              tone: 'negative',
+              detail: 'Protected recovery time',
+            };
+          }
           break;
         }
 
@@ -1827,12 +2135,14 @@ export function useCashflowGame() {
     (card: LifestyleCard, optionId: 'a' | 'b') => {
       const prev = stateRef.current;
       const option = optionId === 'a' ? card.optionA : card.optionB;
+      const { effectiveCashDelta, effectiveImpactLabel, perkBadge } =
+        getEffectiveLifestyleOption(prev.profile?.id, option);
 
-      if (option.cashDelta && option.cashDelta < 0) {
-        if (prev.cashOnHand < Math.abs(option.cashDelta)) return;
+      if (effectiveCashDelta < 0) {
+        if (prev.cashOnHand < Math.abs(effectiveCashDelta)) return;
       }
 
-      const nextCash = Math.max(0, prev.cashOnHand + (option.cashDelta ?? 0));
+      const nextCash = Math.max(0, prev.cashOnHand + effectiveCashDelta);
       const nextHappiness = clampHappiness(prev.happiness + option.happinessDelta);
       let nextBaseExpenses = prev.baseExpenses;
 
@@ -1887,7 +2197,7 @@ export function useCashflowGame() {
           ? `+${option.happinessDelta}`
           : `${option.happinessDelta}`;
       const spentForHappiness =
-        (option.cashDelta ?? 0) < 0 ||
+        effectiveCashDelta < 0 ||
         (option.monthlyExpenseDelta ?? 0) > 0 ||
         Boolean(option.liabilityAdded);
 
@@ -1907,7 +2217,7 @@ export function useCashflowGame() {
           baseExpenses: nextBaseExpenses,
           liabilities: nextLiabilities,
           activeModal: null,
-          lastLogMessage: `${option.label} (${moodSigned} Happiness · ${option.impactLabel})`,
+          lastLogMessage: `${option.label} (${moodSigned} Happiness · ${effectiveImpactLabel})`,
         },
         false
       );
@@ -1916,11 +2226,11 @@ export function useCashflowGame() {
       setState(next);
 
       pushToast(
-        `${moodSigned} Happiness`,
-        option.happinessDelta >= 0 ? 'positive' : 'neutral',
+        perkBadge ? `${moodSigned} Mood · Perk!` : `${moodSigned} Happiness`,
+        perkBadge ? 'gold' : option.happinessDelta >= 0 ? 'positive' : 'neutral',
         nextHappiness < BURNOUT_THRESHOLD
           ? 'Burnout! Skip next turn to recover'
-          : option.impactLabel
+          : perkBadge ?? effectiveImpactLabel
       );
     },
     [finishTurnTick, pushToast]

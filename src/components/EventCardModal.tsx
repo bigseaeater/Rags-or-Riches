@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   ArrowRight,
   BarChart3,
   Briefcase,
@@ -7,6 +8,7 @@ import {
   Megaphone,
   ShieldCheck,
   Sparkles,
+  TrendingDown,
   TrendingUp,
   Zap,
 } from 'lucide-react';
@@ -16,6 +18,7 @@ import type {
   FinancialSnapshot,
   Liability,
   OwnedAsset,
+  StartingProfile,
 } from '../types/game';
 import {
   computeAssetSalePreview,
@@ -24,10 +27,12 @@ import {
   computeSpecialStockDividend,
   formatCurrency,
   formatShareCurrency,
+  getClassEventPerk,
 } from '../utils/finance';
 
 interface EventCardModalProps {
   card: EventCard;
+  profileId?: StartingProfile['id'];
   cashOnHand: number;
   assets: OwnedAsset[];
   liabilities: Liability[];
@@ -82,6 +87,9 @@ const TAG_BADGE_STYLES: Record<
 
 function EventMedallionIcon({ card }: { card: EventCard }) {
   const iconClass = 'w-6 h-6 stroke-[2.2]';
+  if (card.effectType === 'stock_split') return <TrendingUp className={iconClass} />;
+  if (card.effectType === 'reverse_stock_split') return <TrendingDown className={iconClass} />;
+  if (card.forProfileId) return <AlertTriangle className={iconClass} />;
   if (card.tag === 'Charity') return <HeartHandshake className={iconClass} />;
   if (card.tag === 'Side Hustle') return <Flame className={iconClass} />;
   if (card.tag === 'Market Desk' || card.tag === 'Market Event') {
@@ -113,6 +121,7 @@ const BTN_CHARITY =
 
 export function EventCardModal({
   card,
+  profileId,
   cashOnHand,
   assets,
   liabilities,
@@ -123,6 +132,7 @@ export function EventCardModal({
     (l) => l.kind === 'credit_cards'
   );
   const carLoanLiability = liabilities.find((l) => l.kind === 'car_loan');
+  const classPerk = getClassEventPerk(profileId, card.effectType);
   const tagStyle = TAG_BADGE_STYLES[card.tag];
   const TagIcon = tagStyle.icon;
 
@@ -259,36 +269,108 @@ export function EventCardModal({
     );
   };
 
-  const renderInstantCashWindfall = (amount: number) => (
-    <>
-      <div className="modal-inner-box rounded-2xl p-3 border-[#8ecba8] bg-[#edf8f2] mb-4 flex items-center justify-between text-xs">
-        <span className="font-semibold text-[#0f764a]">
-          Cash on Hand
-        </span>
-        <span className="font-mono font-bold text-[#0f764a] flex items-center gap-1">
-          {formatCurrency(cashOnHand)}
-          <ArrowRight className="w-3 h-3 opacity-60" />
-          {formatCurrency(cashOnHand + amount)}
-        </span>
-      </div>
-      <button
-        id="btn-event-collect"
-        type="button"
-        onClick={() => onResolve(card, 'acknowledge')}
-        className={`w-full ${BTN_PRIMARY}`}
-      >
-        Collect +{formatCurrency(amount)}
-      </button>
-    </>
-  );
+  const renderInstantCashWindfall = (
+    baseAmount: number,
+    perkBonus = 0,
+    perkBadgeText?: string,
+    perkReason?: string
+  ) => {
+    const totalAmount = baseAmount + perkBonus;
+    return (
+      <>
+        {perkBonus > 0 && perkBadgeText && (
+          <div className="modal-inner-box rounded-2xl p-2.5 border-[#8ecba8] bg-[#edf8f2] mb-2.5 flex items-start gap-2 text-xs text-[#0f764a]">
+            <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
+            <div>
+              <div className="font-extrabold">{perkBadgeText}</div>
+              {perkReason && (
+                <div className="text-[11px] font-semibold opacity-90">{perkReason}</div>
+              )}
+            </div>
+          </div>
+        )}
+        <div className="modal-inner-box rounded-2xl p-3 border-[#8ecba8] bg-[#edf8f2] mb-4 flex items-center justify-between text-xs">
+          <span className="font-semibold text-[#0f764a]">
+            Cash on Hand
+          </span>
+          <span className="font-mono font-bold tabular-nums text-[#0f764a] flex items-center gap-1">
+            {formatCurrency(cashOnHand)}
+            <ArrowRight className="w-3 h-3 opacity-60" />
+            {formatCurrency(cashOnHand + totalAmount)}
+          </span>
+        </div>
+        <button
+          id="btn-event-collect"
+          type="button"
+          onClick={() => onResolve(card, 'acknowledge')}
+          className={`w-full ${BTN_PRIMARY}`}
+        >
+          Collect +{formatCurrency(totalAmount)}
+        </button>
+      </>
+    );
+  };
 
   const renderBody = () => {
+    if (classPerk?.waived) {
+      return (
+        <>
+          <div
+            id="event-class-perk-banner"
+            className="modal-inner-box rounded-2xl p-3 border-[#8ecba8] bg-[#edf8f2] mb-3 flex items-start gap-2.5 text-xs text-[#0f764a]"
+          >
+            <ShieldCheck className="w-5 h-5 shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <div className="font-extrabold text-[12.5px]">{classPerk.badgeText}</div>
+              <p className="text-[11.5px] font-semibold leading-snug opacity-95">
+                {classPerk.reason}
+              </p>
+            </div>
+          </div>
+          <div className="modal-inner-box rounded-2xl p-3 space-y-1.5 text-xs mb-4">
+            <div className="font-extrabold text-[10.5px] uppercase tracking-wider text-[#2c241b]">
+              Impact Preview
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="font-semibold text-[#5c4e3e]">Out-of-Pocket Cost</span>
+              <span className="font-mono font-bold tabular-nums text-[#0f764a]">
+                $0 (Waived)
+              </span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="font-semibold text-[#5c4e3e]">Cash on Hand</span>
+              <span className="font-mono font-bold tabular-nums text-[#1f1b16]">
+                {formatCurrency(cashOnHand)} (Unchanged)
+              </span>
+            </div>
+          </div>
+          <button
+            id="btn-event-perk-waived"
+            type="button"
+            onClick={() => onResolve(card, 'acknowledge')}
+            className={`w-full ${BTN_PRIMARY}`}
+          >
+            Continue ($0)
+          </button>
+        </>
+      );
+    }
+
     switch (card.effectType) {
       case 'repair_or_credit':
         return renderPayOrDebt(1200, 150, 'New Total Debt');
 
       case 'transmission_repair':
         return renderPayOrDebt(1500, 180, 'New Total Debt');
+
+      case 'urgent_care_bill':
+        return renderPayOrDebt(750, 95, 'Medical Credit');
+
+      case 'hazard_shop_scanner':
+        return renderPayOrDebt(850, 110, 'Tool Truck Credit');
+
+      case 'hazard_dot_tire_fee':
+        return renderPayOrDebt(800, 100, 'Fleet Tire Credit');
 
       case 'maintenance_surge': {
         const bill = computeMaintenanceSurge(assets);
@@ -301,14 +383,178 @@ export function EventCardModal({
       case 'insurance_deductible':
         return renderPayOrSkipPayday(900);
 
+      case 'shipping_moving_fee':
+        return renderPayOrSkipPayday(650);
+
+      case 'hazard_unsold_inventory':
+        return renderPayOrSkipPayday(750);
+
+      case 'hazard_nurse_ceu_shift': {
+        const canPay = cashOnHand >= 550;
+        return (
+          <>
+            <div className="modal-inner-box rounded-2xl p-3 space-y-2 text-xs mb-4">
+              <div className="font-extrabold text-[10.5px] uppercase tracking-wider text-[#2c241b]">
+                Impact Preview
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="font-semibold text-[#5c4e3e]">
+                  Option A (Pay $550 + Double Shift)
+                </span>
+                <span
+                  className={`font-mono font-bold tabular-nums ${
+                    canPay ? 'text-[#b91c1c]' : 'text-[#b91c1c]'
+                  }`}
+                >
+                  {canPay
+                    ? `${formatCurrency(cashOnHand - 550)} · -12 Mood`
+                    : 'Insufficient Cash'}
+                </span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="font-semibold text-[#5c4e3e]">
+                  Option B (Unpaid CEU Days)
+                </span>
+                <span className="font-mono font-bold tabular-nums text-[#92400e]">
+                  Skip Next Payday · -4 Mood
+                </span>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                id="btn-event-nurse-pay"
+                type="button"
+                disabled={!canPay}
+                onClick={() => onResolve(card, 'pay_cash')}
+                className={BTN_PRIMARY}
+              >
+                Pay $550 (-12 Mood)
+              </button>
+              <button
+                id="btn-event-nurse-skip"
+                type="button"
+                onClick={() => onResolve(card, 'skip_payday')}
+                className={BTN_SECONDARY}
+              >
+                Skip Payday (-4 Mood)
+              </button>
+            </div>
+          </>
+        );
+      }
+
+      case 'stock_split':
+      case 'reverse_stock_split': {
+        const snap = card.splitSnapshot;
+        const isPositive = card.effectType === 'stock_split';
+        const ownsShares = Boolean(snap && snap.beforeShares > 0);
+        return (
+          <>
+            <div className="modal-inner-box rounded-2xl p-3 space-y-2 text-xs mb-4">
+              <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#d6c3a5]">
+                <div className="min-w-0">
+                  <div className="font-mono font-extrabold text-sm text-[#1f1b16]">
+                    {snap?.ticker ?? 'STOCK'}{' '}
+                    <span className="font-sans font-semibold text-xs text-[#5c4e3e]">
+                      · {snap?.stockName ?? 'Market Ticker'}
+                    </span>
+                  </div>
+                </div>
+                <span
+                  className={`shrink-0 px-2 py-0.5 rounded-full font-mono text-[11px] font-extrabold border ${
+                    isPositive
+                      ? 'bg-[#edf8f2] border-[#8ecba8] text-[#0f764a]'
+                      : 'bg-[#fef2f2] border-[#e7a6a6] text-[#b91c1c]'
+                  }`}
+                >
+                  {isPositive ? '2× Value' : '0.5× Value'}
+                </span>
+              </div>
+
+              {ownsShares && snap ? (
+                <>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[#5c4e3e]">Holding Value</span>
+                    <span className="font-mono font-bold tabular-nums text-[#1f1b16] flex items-center gap-1">
+                      {formatCurrency(snap.beforeValue)}
+                      <ArrowRight className="w-3 h-3 opacity-50" />
+                      <span className={isPositive ? 'text-[#0f764a]' : 'text-[#b91c1c]'}>
+                        {formatCurrency(snap.afterValue)}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[#5c4e3e]">Shares Held</span>
+                    <span className="font-mono font-bold tabular-nums text-[#1f1b16]">
+                      {snap.beforeShares} sh → {snap.afterShares} sh
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-dashed border-[#d6c3a5]">
+                    <span className="font-semibold text-[#2c241b]">Net Value Change</span>
+                    <span
+                      className={`px-2 py-0.5 rounded-lg font-mono font-extrabold tabular-nums ${
+                        isPositive
+                          ? 'bg-[#edf8f2] text-[#0f764a]'
+                          : 'bg-[#fef2f2] text-[#b91c1c]'
+                      }`}
+                    >
+                      {formatCurrency(snap.netDelta, { signed: true })}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[#5c4e3e]">Updated Net Worth</span>
+                    <span className="font-mono font-bold tabular-nums text-[#1f1b16]">
+                      {formatCurrency(financials.netWorth)}
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <div className="text-xs font-semibold text-[#5c4e3e] py-1">
+                  You don&apos;t own any shares of{' '}
+                  <strong className="text-[#1f1b16]">{snap?.ticker ?? 'this stock'}</strong>{' '}
+                  — no change to your portfolio.
+                </div>
+              )}
+            </div>
+
+            <button
+              id="btn-event-split-continue"
+              type="button"
+              onClick={() => onResolve(card, 'acknowledge')}
+              className={`w-full ${isPositive ? BTN_PRIMARY : BTN_SECONDARY}`}
+            >
+              Continue
+            </button>
+          </>
+        );
+      }
+
       case 'side_bonus':
-        return renderInstantCashWindfall(1500);
+        return renderInstantCashWindfall(
+          1500,
+          classPerk?.bonusCash ?? 0,
+          classPerk?.badgeText,
+          classPerk?.reason
+        );
 
       case 'cashback_windfall':
         return renderInstantCashWindfall(1100);
 
       case 'hustle_overtime':
-        return renderInstantCashWindfall(900);
+        return renderInstantCashWindfall(
+          900,
+          classPerk?.bonusCash ?? 0,
+          classPerk?.badgeText,
+          classPerk?.reason
+        );
+
+      case 'hustle_side_delivery':
+        return renderInstantCashWindfall(
+          700,
+          classPerk?.bonusCash ?? 0,
+          classPerk?.badgeText,
+          classPerk?.reason
+        );
 
       case 'hustle_consulting':
         return renderInstantCashWindfall(1400);
@@ -1149,12 +1395,20 @@ export function EventCardModal({
           </div>
 
           <div className="min-w-0 flex-1">
-            <span
-              className={`inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full mb-1 ${tagStyle.classes}`}
-            >
-              <TagIcon className="w-3 h-3" />
-              {card.tag}
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5 mb-1">
+              <span
+                className={`inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full ${tagStyle.classes}`}
+              >
+                <TagIcon className="w-3 h-3" />
+                {card.tag}
+              </span>
+              {card.forProfileId && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#fef3c7] border border-[#d6a94e] text-[#92400e]">
+                  <AlertTriangle className="w-3 h-3" />
+                  Class Watch-Out
+                </span>
+              )}
+            </div>
             <h2
               id="event-modal-title"
               className="font-display text-[26px] font-bold tracking-tight text-[#1f1b16] leading-[1.12]"

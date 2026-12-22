@@ -1,6 +1,7 @@
 import {
   BRIDGE_LOAN_MONTHLY_RATE,
   CREDIT_POINTS_TARGET,
+  LOGISTICS_DELIVERY_BONUS,
   MILLIONAIRE_STAGE_2_TARGET,
   STAGE_2_TARGET,
   TAX_AUDIT_CASH_RATE,
@@ -12,11 +13,14 @@ import {
 import type {
   DealPurchaseMode,
   DealTermsPreview,
+  EventEffectType,
   FinancialSnapshot,
   GameState,
   Liability,
+  LifestyleChoiceOption,
   OwnedAsset,
   StandardDealCard,
+  StartingProfile,
 } from '../types/game';
 
 export function formatCurrency(
@@ -552,5 +556,110 @@ export function computeAssetSalePreview(
     remainingDebt,
     netCashProceeds,
     cashFlowRemoved: asset.monthlyCashFlow,
+  };
+}
+
+export interface ClassEventPerkEffect {
+  waived: boolean;
+  bonusCash: number;
+  badgeText: string;
+  reason: string;
+}
+
+export function getClassEventPerk(
+  profileId: StartingProfile['id'] | undefined,
+  effectType: EventEffectType
+): ClassEventPerkEffect | null {
+  if (!profileId) return null;
+
+  if (
+    profileId === 'auto_tech' &&
+    (effectType === 'transmission_repair' || effectType === 'repair_or_credit')
+  ) {
+    return {
+      waived: true,
+      bonusCash: 0,
+      badgeText: 'Class Perk Applied — $0!',
+      reason: 'DIY Mechanic: You handled this major repair yourself at $0 cost.',
+    };
+  }
+
+  if (
+    profileId === 'registered_nurse' &&
+    (effectType === 'urgent_care_bill' || effectType === 'repair_or_credit')
+  ) {
+    return {
+      waived: true,
+      bonusCash: 0,
+      badgeText: 'Class Perk Applied — $0!',
+      reason: 'Clinical Care Perk: Your clinical coverage waives this medical bill ($0).',
+    };
+  }
+
+  if (profileId === 'logistics_driver') {
+    if (effectType === 'shipping_moving_fee') {
+      return {
+        waived: true,
+        bonusCash: 0,
+        badgeText: 'Class Perk Applied — $0!',
+        reason: 'Route Insider: You handled the haul yourself — $0 freight & moving fees.',
+      };
+    }
+    if (
+      effectType === 'hustle_side_delivery' ||
+      effectType === 'hustle_overtime' ||
+      effectType === 'side_bonus'
+    ) {
+      return {
+        waived: false,
+        bonusCash: LOGISTICS_DELIVERY_BONUS,
+        badgeText: `Class Perk Applied — +${formatCurrency(LOGISTICS_DELIVERY_BONUS)} Bonus!`,
+        reason: `Route Insider: Side-delivery boost adds +${formatCurrency(LOGISTICS_DELIVERY_BONUS)} extra cash.`,
+      };
+    }
+  }
+
+  return null;
+}
+
+export function getEffectiveLifestyleOption(
+  profileId: StartingProfile['id'] | undefined,
+  option: LifestyleChoiceOption
+): {
+  effectiveCashDelta: number;
+  effectiveImpactLabel: string;
+  perkBadge: string | null;
+} {
+  const baseDelta = option.cashDelta ?? 0;
+
+  if (
+    profileId === 'boutique_owner' &&
+    option.isBoutiqueDiscountEligible &&
+    baseDelta < 0
+  ) {
+    const discountedCost = Math.round(Math.abs(baseDelta) * 0.5);
+    return {
+      effectiveCashDelta: -discountedCost,
+      effectiveImpactLabel: `Pay ${formatCurrency(discountedCost)} cash (50% off)`,
+      perkBadge: 'Class Perk Applied — 50% Off!',
+    };
+  }
+
+  if (
+    profileId === 'auto_tech' &&
+    option.isAutoRepairEligible &&
+    baseDelta < 0
+  ) {
+    return {
+      effectiveCashDelta: 0,
+      effectiveImpactLabel: '$0 DIY repair (waived!)',
+      perkBadge: 'Class Perk Applied — $0!',
+    };
+  }
+
+  return {
+    effectiveCashDelta: baseDelta,
+    effectiveImpactLabel: option.impactLabel,
+    perkBadge: null,
   };
 }

@@ -49,6 +49,10 @@ export interface StartingProfile {
   id: 'auto_tech' | 'boutique_owner' | 'registered_nurse' | 'logistics_driver';
   title: string;
   tagline: string;
+  perkLabel: string;
+  perkDetail: string;
+  hazardLabel: string;
+  hazardDetail: string;
   jobIncomeLabel: string;
   startingCash: number;
   monthlyJobIncome: number;
@@ -135,7 +139,7 @@ export interface OwnedAsset {
   title: string;
   category: string;
   tier: DealTier;
-  costBasis: number; // Player's owned cost (50% if co-invested)
+  costBasis: number; // Player's owned cost / holding value
   monthlyCashFlow: number;
   ownershipPct: 100 | 50;
   linkedLiabilityId?: string;
@@ -156,7 +160,7 @@ export type EventEffectType =
   | 'side_bonus'
   | 'credit_card_promo'
   | 'boom_quarter'
-  // 8 New Life/Market Events
+  // 8 Expanded Life/Market Events
   | 'transmission_repair'
   | 'subscription_audit'
   | 'inflation_bump'
@@ -165,21 +169,44 @@ export type EventEffectType =
   | 'insurance_deductible'
   | 'cashback_windfall'
   | 'maintenance_surge'
-  // 6 Dedicated Market Space Scenarios
+  // Stock Split & Reverse Split Events
+  | 'stock_split'
+  | 'reverse_stock_split'
+  // Class Perk Trigger Events
+  | 'urgent_care_bill'
+  | 'shipping_moving_fee'
+  // Class-Specific Hazard Events
+  | 'hazard_shop_scanner'
+  | 'hazard_unsold_inventory'
+  | 'hazard_nurse_ceu_shift'
+  | 'hazard_dot_tire_fee'
+  // Dedicated Market Space Scenarios
   | 'market_premium_buyer'
   | 'market_special_dividend'
   | 'market_rate_cut'
   | 'market_bull_rally'
   | 'market_rent_growth'
   | 'market_credit_crunch'
-  // 5 Dedicated Side Hustle Space Scenarios
+  // Dedicated Side Hustle Space Scenarios
   | 'hustle_overtime'
   | 'hustle_skill_upgrade'
   | 'hustle_consulting'
   | 'hustle_margin_boost'
   | 'hustle_gear_flip'
+  | 'hustle_side_delivery'
   // Charity Space Scenario
   | 'charity_fast_track';
+
+export interface StockSplitSnapshot {
+  ticker: StockTicker;
+  stockName: string;
+  multiplier: 2 | 0.5;
+  beforeShares: number;
+  afterShares: number;
+  beforeValue: number;
+  afterValue: number;
+  netDelta: number;
+}
 
 export interface EventCard {
   id: string;
@@ -187,6 +214,8 @@ export interface EventCard {
   tag: 'Life Event' | 'Market Event' | 'Market Desk' | 'Side Hustle' | 'Charity';
   description: string;
   effectType: EventEffectType;
+  forProfileId?: StartingProfile['id']; // class-specific hazard card
+  splitSnapshot?: StockSplitSnapshot; // populated immediately on draw for split/reverse split
 }
 
 export interface LifestyleChoiceOption {
@@ -203,6 +232,8 @@ export interface LifestyleChoiceOption {
     monthlyExpense: number;
   };
   unlocksWellness?: boolean;
+  isBoutiqueDiscountEligible?: boolean; // Boutique Shop Owner gets 50% off cash cost
+  isAutoRepairEligible?: boolean; // Automotive Tech waives cash cost ($0)
 }
 
 export interface LifestyleCard {

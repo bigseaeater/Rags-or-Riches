@@ -7,14 +7,20 @@ import {
   Home,
   Meh,
   Plane,
+  ShieldCheck,
   Smile,
   Sparkles,
 } from 'lucide-react';
-import type { LifestyleCard, LifestyleChoiceOption } from '../types/game';
-import { formatCurrency } from '../utils/finance';
+import type {
+  LifestyleCard,
+  LifestyleChoiceOption,
+  StartingProfile,
+} from '../types/game';
+import { formatCurrency, getEffectiveLifestyleOption } from '../utils/finance';
 
 interface LifestyleModalProps {
   card: LifestyleCard;
+  profileId?: StartingProfile['id'];
   cashOnHand: number;
   happiness: number;
   onChoose: (card: LifestyleCard, optionId: 'a' | 'b') => void;
@@ -43,6 +49,7 @@ function LifestyleMedallionIcon({ card }: { card: LifestyleCard }) {
 
 export function LifestyleModal({
   card,
+  profileId,
   cashOnHand,
   happiness,
   onChoose,
@@ -59,8 +66,10 @@ export function LifestyleModal({
         : 'text-[#b91c1c]';
 
   const renderOptionButton = (option: LifestyleChoiceOption) => {
+    const { effectiveCashDelta, effectiveImpactLabel, perkBadge } =
+      getEffectiveLifestyleOption(profileId, option);
     const cashNeeded =
-      option.cashDelta && option.cashDelta < 0 ? Math.abs(option.cashDelta) : 0;
+      effectiveCashDelta < 0 ? Math.abs(effectiveCashDelta) : 0;
     const canAfford = cashOnHand >= cashNeeded;
     const isPositiveMood = option.happinessDelta >= 0;
     const deltaLabel = isPositiveMood
@@ -81,13 +90,19 @@ export function LifestyleModal({
         }`}
       >
         <div className="min-w-0">
+          {perkBadge && (
+            <div className="inline-flex items-center gap-1 text-[9.5px] font-extrabold px-2 py-0.5 rounded-full bg-[#edf7f1] border border-[#96cfa9] text-[#0f764a] mb-1">
+              <ShieldCheck className="w-3 h-3 shrink-0" />
+              <span>{perkBadge}</span>
+            </div>
+          )}
           <div className="text-[13.5px] font-extrabold text-[#1f1b16] leading-snug">
             {option.label}
           </div>
           <div className="font-mono text-[11px] font-bold tabular-nums text-[#5c4e3e] mt-0.5">
             {canAfford
-              ? option.impactLabel
-              : `${option.impactLabel} · Need ${formatCurrency(cashNeeded - cashOnHand)} more`}
+              ? effectiveImpactLabel
+              : `${effectiveImpactLabel} · Need ${formatCurrency(cashNeeded - cashOnHand)} more`}
           </div>
         </div>
 
